@@ -56,14 +56,21 @@ $('suche').onsubmit = e => {
   if (!bereit) { $('meldung').textContent = 'Suche noch nicht bereit. Bitte kurz warten.'; return; }
   if (von && bis && von > bis) { $('meldung').textContent = '„Von“ liegt nach „Bis“.'; return; }
   $('meldung').textContent = '';
+  // Zeitraum als Google-Suchoperatoren an das Thema anhängen; "before" bekommt einen Tag dazu
+  let anfrage = $('q').value;
+  if ($('von').value) anfrage += ' after:' + $('von').value;
+  if ($('bis').value) {
+    const tag = new Date($('bis').value + 'T00:00:00Z');
+    tag.setUTCDate(tag.getUTCDate() + 1);
+    anfrage += ' before:' + tag.toISOString().slice(0, 10);
+  }
   const attributes = { linkTarget: '_blank', enableHistory: false };
-  if (von || bis) attributes.sort_by = 'date:r:' + von + ':' + bis;
   // Für jede Suche ein neues Element, damit der Zeitraum sicher übernommen wird
   const box = document.createElement('div');
   box.id = 'box' + (++nummer);
   $('treffer').replaceChildren(box);
   google.search.cse.element.render({ div: box.id, tag: 'searchresults-only', gname: 'wb' + nummer, attributes })
-    .execute($('q').value);
+    .execute(anfrage);
 };
 </script>
 </body>
