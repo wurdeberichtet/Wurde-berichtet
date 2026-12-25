@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wurde berichtet?</title>
+<style>
+ body{font-family:Arial,sans-serif;background:#fff;color:#202124;margin:0;padding:8vh 16px 40px;text-align:center}
+ h1{font-size:clamp(32px,8vw,56px);font-weight:500;color:#1a73e8}
+ main{max-width:700px;margin:auto}
+ #q{width:100%;box-sizing:border-box;font-size:18px;padding:14px 22px;border:1px solid #dfe1e5;border-radius:30px;box-shadow:0 1px 6px #0002}
+ .zeile{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+ button,input[type=date]{font-size:15px;padding:8px 14px;border:1px solid #dfe1e5;border-radius:6px;background:#f8f9fa;color:#202124}
+ #meldung{color:#b3261e}
+ #treffer{text-align:left}
+ details{margin-top:40px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Wurde berichtet?</h1>
+ <form id="suche">
+  <input id="q" type="search" placeholder="Thema eingeben" required>
+  <p>Zeitraum (optional). Ohne Datum wird alles durchsucht.</p>
+  <div class="zeile">
+   <label>Von <input id="von" type="date"></label>
+   <label>Bis <input id="bis" type="date"></label>
+  </div>
+  <button>Suchen</button>
+  <button type="button" onclick="document.getElementById('von').value=document.getElementById('bis').value=''">Zeitraum löschen</button>
+ </form>
+ <p id="meldung" role="alert"></p>
+ <div id="treffer"></div>
+ <details>
+  <summary>Durchsuchte Medien</summary>
+  <p>Tagesschau, ZDFheute, Die Zeit, taz, Süddeutsche Zeitung, FAZ, BILD, Tagesspiegel, RND</p>
+ </details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const cx = '84a129bd75bc54eb9';
+let nummer = 0, bereit = false;
+
+function laden() {
+  window.__gcse = { parsetags: 'explicit', initializationCallback: () => { bereit = true; $('meldung').textContent = ''; } };
+  const s = document.createElement('script');
+  s.src = 'https://cse.google.com/cse.js?cx=' + encodeURIComponent(cx);
+  s.onerror = () => $('meldung').textContent = 'Google konnte nicht geladen werden (Internet oder Werbeblocker prüfen).';
+  document.head.appendChild(s);
+}
+laden();
+
+$('suche').onsubmit = e => {
+  e.preventDefault();
+  const von = $('von').value.replaceAll('-', ''), bis = $('bis').value.replaceAll('-', '');
+  if (!bereit) { $('meldung').textContent = 'Suche noch nicht bereit. Bitte kurz warten.'; return; }
+  if (von && bis && von > bis) { $('meldung').textContent = '„Von“ liegt nach „Bis“.'; return; }
+  $('meldung').textContent = '';
+  const attributes = { linkTarget: '_blank', enableHistory: false };
+  if (von || bis) attributes.sort_by = 'date:r:' + von + ':' + bis;
+  // Für jede Suche ein neues Element, damit der Zeitraum sicher übernommen wird
+  const box = document.createElement('div');
+  box.id = 'box' + (++nummer);
+  $('treffer').replaceChildren(box);
+  google.search.cse.element.render({ div: box.id, tag: 'searchresults-only', gname: 'wb' + nummer, attributes })
+    .execute($('q').value);
+};
+</script>
+</body>
+</html>
